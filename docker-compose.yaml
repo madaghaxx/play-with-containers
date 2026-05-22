@@ -1,0 +1,127 @@
+services:
+  inventory-db:
+    image: inventory-db
+    build: ./srcs/inventory-db
+    container_name: inventory-db
+    restart: on-failure
+    environment:
+      POSTGRES_DB: ${INVENTORY_DB_NAME}
+      POSTGRES_USER: ${INVENTORY_DB_USER}
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD}
+    volumes:
+      - inventory-db:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - play-with-containers
+
+  billing-db:
+    image: billing-db
+    build: ./srcs/billing-db
+    container_name: billing-db
+    restart: on-failure
+    environment:
+      POSTGRES_DB: ${BILLING_DB_NAME}
+      POSTGRES_USER: ${BILLING_DB_USER}
+      POSTGRES_PASSWORD: ${BILLING_DB_PASSWORD}
+    volumes:
+      - billing-db:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - play-with-containers
+
+  rabbit-queue:
+    image: rabbit-queue
+    build: ./srcs/rabbit-queue
+    container_name: rabbit-queue
+    restart: on-failure
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+    expose:
+      - "5672"
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - play-with-containers
+
+  inventory-app:
+    image: inventory-app
+    build: ./srcs/inventory-app
+    container_name: inventory-app
+    restart: on-failure
+    env_file: .env
+    expose:
+      - "8080"
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+    networks:
+      - play-with-containers
+
+  billing-app:
+    image: billing-app
+    build: ./srcs/billing-app
+    container_name: billing-app
+    restart: on-failure
+    env_file: .env
+    expose:
+      - "8080"
+    depends_on:
+      billing-db:
+        condition: service_healthy
+      rabbit-queue:
+        condition: service_healthy
+    networks:
+      - play-with-containers
+
+  api-gateway-app:
+    image: api-gateway-app
+    build: ./srcs/api-gateway-app
+    container_name: api-gateway-app
+    restart: on-failure
+    env_file: .env
+    environment:
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - api-gateway-app:/var/log/api-gateway-app
+    depends_on:
+      inventory-app:
+        condition: service_started
+      rabbit-queue:
+        condition: service_healthy
+    networks:
+      - play-with-containers
+
+networks:
+  play-with-containers:
+    name: play-with-containers
+    driver: bridge
+
+volumes:
+  inventory-db:
+    name: inventory-db
+  billing-db:
+    name: billing-db
+  api-gateway-app:
+    name: api-gateway-app
