@@ -72,6 +72,11 @@ def post_billing():
         data = request.get_json()
         if not data:
             return jsonify({"error": "Invalid JSON"}), 400
+
+        required_fields = {"user_id", "number_of_items", "total_amount"}
+        missing_fields = required_fields - set(data.keys())
+        if missing_fields:
+            return jsonify({"error": f"Missing fields: {', '.join(sorted(missing_fields))}"}), 400
         
         credentials = pika.PlainCredentials(RABBITMQ_USER, RABBITMQ_PASS)
         connection = pika.BlockingConnection(

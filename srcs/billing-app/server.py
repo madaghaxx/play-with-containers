@@ -54,11 +54,30 @@ def save_order(payload):
     missing_fields = [field for field in required_fields if field not in payload]
     if missing_fields:
         raise ValueError(f"Missing fields: {', '.join(missing_fields)}")
+    
+    # General validation: ensure required fields exist and are convertible
+    try:
+        user_id = payload["user_id"]
+        if user_id is None or (isinstance(user_id, str) and not user_id.strip()):
+            raise ValueError("user_id is required")
+        user_id = str(user_id).strip()
+
+        number_of_items = payload["number_of_items"]
+        if number_of_items is None:
+            raise ValueError("number_of_items is required")
+        number_of_items = int(number_of_items)
+
+        total_amount = payload["total_amount"]
+        if total_amount is None:
+            raise ValueError("total_amount is required")
+        total_amount = float(total_amount)
+    except (TypeError, ValueError) as err:
+        raise ValueError(f"Invalid or missing field: {err}")
 
     order = Order(
-        user_id=str(payload["user_id"]),
-        number_of_items=str(payload["number_of_items"]),
-        total_amount=str(payload["total_amount"]),
+        user_id=user_id,
+        number_of_items=str(number_of_items),
+        total_amount=str(total_amount),
     )
 
     with Session(engine) as session:
@@ -116,24 +135,24 @@ def main():
             time.sleep(5)
 
 
-@app.route("/health", methods=["GET"])
-def health():
-    return jsonify({"status": "ok", "service": "billing-app"}), 200
+# @app.route("/health", methods=["GET"])
+# def health():
+#     return jsonify({"status": "ok", "service": "billing-app"}), 200
 
 
-@app.route("/api/orders", methods=["GET"])
-def get_orders():
-    with Session(engine) as session:
-        orders = session.scalars(select(Order).order_by(Order.id)).all()
-        return jsonify([
-            {
-                "id": order.id,
-                "user_id": order.user_id,
-                "number_of_items": order.number_of_items,
-                "total_amount": order.total_amount,
-            }
-            for order in orders
-        ]), 200
+# @app.route("/api/orders", methods=["GET"])
+# def get_orders():
+#     with Session(engine) as session:
+#         orders = session.scalars(select(Order).order_by(Order.id)).all()
+#         return jsonify([
+#             {
+#                 "id": order.id,
+#                 "user_id": order.user_id,
+#                 "number_of_items": order.number_of_items,
+#                 "total_amount": order.total_amount,
+#             }
+#             for order in orders
+#         ]), 200
 
 
 if __name__ == "__main__":
