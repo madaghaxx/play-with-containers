@@ -25,23 +25,23 @@ Only `api-gateway-app` publishes a host port. All other containers communicate o
 
 ## Services
 
-| Service | Image | Purpose |
-| --- | --- | --- |
+| Service           | Image             | Purpose                                                                              |
+| ----------------- | ----------------- | ------------------------------------------------------------------------------------ |
 | `api-gateway-app` | `api-gateway-app` | Public API on port `3000`; proxies inventory requests and publishes billing messages |
-| `inventory-app` | `inventory-app` | Flask CRUD API on internal port `8080` |
-| `billing-app` | `billing-app` | RabbitMQ consumer plus health/order inspection API on internal port `8080` |
-| `inventory-db` | `inventory-db` | PostgreSQL for inventory data on internal port `5432` |
-| `billing-db` | `billing-db` | PostgreSQL for billing data on internal port `5432` |
-| `rabbit-queue` | `rabbit-queue` | RabbitMQ queue on internal port `5672` |
+| `inventory-app`   | `inventory-app`   | Flask CRUD API on internal port `8080`                                               |
+| `billing-app`     | `billing-app`     | RabbitMQ consumer plus health/order inspection API on internal port `8080`           |
+| `inventory-db`    | `inventory-db`    | PostgreSQL for inventory data on internal port `5432`                                |
+| `billing-db`      | `billing-db`      | PostgreSQL for billing data on internal port `5432`                                  |
+| `rabbit-queue`    | `rabbit-queue`    | RabbitMQ queue on internal port `5672`                                               |
 
 All images are built locally from Debian `12-slim`, the penultimate stable Debian release after Debian 13.
 
 ## Volumes
 
-| Volume | Mounted by | Purpose |
-| --- | --- | --- |
-| `inventory-db` | `inventory-db` | Inventory PostgreSQL data |
-| `billing-db` | `billing-db` | Billing PostgreSQL data |
+| Volume            | Mounted by        | Purpose                                         |
+| ----------------- | ----------------- | ----------------------------------------------- |
+| `inventory-db`    | `inventory-db`    | Inventory PostgreSQL data                       |
+| `billing-db`      | `billing-db`      | Billing PostgreSQL data                         |
 | `api-gateway-app` | `api-gateway-app` | Gateway log files at `/var/log/api-gateway-app` |
 
 ## Prerequisites
@@ -160,6 +160,12 @@ curl -X POST http://localhost:3000/api/billing \
 ```
 
 The gateway publishes the billing payload to RabbitMQ. `billing-app` consumes the message and stores it in the `orders` table in `billing-db`.
+
+## OpenAPI
+
+- **Spec:** The API schema is available at `openapi.yaml` in the project root.
+- **Server:** The spec is configured for `http://localhost:3000` (the `api-gateway-app` service).
+- You can load the spec in tools like Swagger UI, Stoplight, or Postman to explore the API.
 
 ## Useful Audit Commands
 

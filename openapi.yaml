@@ -1,19 +1,19 @@
 openapi: "3.0.3"
 info:
-  title: crud-master API Gateway
+  title: play-with-containers API Gateway
   version: "1.0.0"
   description: |
-    The API Gateway acts as the single entry point for the crud-master movie streaming platform.
+    The API Gateway is the single entry point for the movie inventory demo.
     It proxies requests to the **Inventory API** (via HTTP) and publishes billing events to the
     **Billing API** (via RabbitMQ).
 
-    - **Inventory API** is running on `inventory-vm` (192.168.56.11:8080)
-    - **Billing API** is running on `billing-vm` (192.168.56.13)
-    - The gateway itself is exposed at `http://localhost:8080` on the host machine
+    - **Inventory API** runs as a Docker service `inventory-app` (internal port 8080)
+    - **Billing API** runs as a Docker service `billing-app` (internal port 8080)
+    - The gateway is exposed on the host at `http://localhost:3000` (mapped from the `api-gateway-app` service)
 
 servers:
-  - url: http://localhost:8080
-    description: API Gateway (forwarded from gateway-vm via Vagrant)
+  - url: http://localhost:3000
+    description: API Gateway (docker-compose service `api-gateway-app`)
 
 tags:
   - name: Movies
@@ -226,6 +226,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+
+      /health:
+        get:
+          summary: Gateway health check
+          description: Returns 200 when the API gateway is running.
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        example: ok
 
 components:
   schemas:
